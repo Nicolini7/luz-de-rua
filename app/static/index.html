@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f1">
+  <meta name="description" content="Escolha sua oficina de fotografia e explore a luz, a composição e o cotidiano da cidade com o Luz de Rua.">
+  <title>Luz de Rua — Oficinas de fotografia</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/dm-serif-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body id="inicio">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true" focusable="false">
+    <symbol id="i-aperture" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round">
+        <path d="M9 2.8h14L30 16l-7 13.2H9L2 16z"/>
+        <path d="m9 2.8 7.2 8.6M23 2.8l-3.9 10.4M30 16l-11 2.1M23 29.2l-7.2-8.6M9 29.2l3.9-10.4M2 16l11-2.1"/>
+        <path d="m16.2 11.4 2.9 1.8 1.2 3.4-1.3 1.5-3.2 2.5-2.9-1.8-1.2-3.4 1.3-1.5z"/>
+      </g>
+    </symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 5.7h18v4a2.45 2.45 0 0 0 0 4.6v4H3v-4a2.45 2.45 0 0 0 0-4.6zM15.7 6v2m0 2.8v2.4m0 2.8v2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3.5 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="m5 5 13.5 13.5M18.5 7v11.5H7"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 18.5 5.5M7 5.5h11.5V17"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </svg>
+  <a class="skip" href="#principal">Pular para o conteúdo</a>
+  <header class="topbar wrap">
+    <a href="#inicio" class="wordmark" aria-label="Luz de Rua, início">
+      <svg class="brand-mark" aria-hidden="true"><use href="#i-aperture"/></svg>Luz de Rua
+    </a>
+    <nav aria-label="Menu principal">
+      <a class="nav-link" href="#oficinas">Oficinas</a>
+      <button type="button" class="button outline header-action" id="open-history">
+        <svg class="icon" aria-hidden="true"><use href="#i-ticket"/></svg>Minhas inscrições
+      </button>
+    </nav>
+  </header>
+  <main id="principal" class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Fotografia<br>a céu<br><em>aberto.</em></h1>
+        <p>Oficinas práticas para explorar a luz, a composição e o cotidiano da cidade com a sua câmera.</p>
+        <a class="button dark hero-action" href="#oficinas">Explorar oficinas
+          <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg>
+        </a>
+      </div>
+      <figure class="hero-photo">
+        <div class="photo-frame">
+          <span class="crop tl" aria-hidden="true"></span><span class="crop tr" aria-hidden="true"></span>
+          <img src="/static/images/rua.webp" alt="Vista de cima de uma pessoa de camisa laranja atravessando uma faixa de pedestres ao sol." fetchpriority="high" width="1200" height="800">
+          <span class="crop bl" aria-hidden="true"></span><span class="crop br" aria-hidden="true"></span>
+        </div>
+        <figcaption>Fotografia de rua</figcaption>
+      </figure>
+    </section>
+    <section id="oficinas" class="program" aria-labelledby="program-title">
+      <div class="section-heading"><h2 id="program-title">Oficinas</h2><span id="workshop-count" hidden></span></div>
+      <p id="catalog-notice" role="status">Carregando oficinas…</p>
+      <button type="button" class="button outline" id="retry-catalog" hidden>Carregar novamente</button>
+      <div id="catalog" class="catalog"></div>
+      <noscript>Ative o JavaScript para consultar a programação e fazer sua inscrição.</noscript>
+    </section>
+  </main>
+  <footer class="footer wrap"><a href="#inicio" class="wordmark" aria-label="Luz de Rua, voltar ao início">
+    <svg class="brand-mark" aria-hidden="true"><use href="#i-aperture"/></svg>Luz de Rua
+  </a></footer>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header class="panel-header">
+      <svg class="icon panel-icon" aria-hidden="true"><use href="#i-ticket"/></svg>
+      <h2 id="panel-title" tabindex="-1"></h2>
+      <button type="button" id="close-panel" class="icon-button" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="panel-body"></div>
+    <p id="panel-error" class="alert" role="alert" hidden></p>
+    <p id="panel-feedback" class="feedback" role="status"></p>
+  </dialog>
+  <template id="card-template">
+    <article class="workshop">
+      <div class="card-photo"><img alt="" loading="lazy" width="800" height="400"></div>
+      <h3></h3>
+      <p></p>
+      <div class="card-foot"><strong></strong><button type="button" class="enroll">Inscrever-se <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+    </article>
+  </template>
+  <template id="enrollment-template">
+    <div class="order-line"><strong data-workshop></strong><strong data-amount></strong></div>
+    <p class="mode-notice" data-mode></p>
+    <form id="enrollment">
+      <label for="customer-name">Nome completo</label>
+      <input id="customer-name" name="customer_name" autocomplete="name" minlength="2" maxlength="80" required>
+      <label for="customer-email">E-mail</label>
+      <input id="customer-email" name="customer_email" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="button dark wide">Criar inscrição <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </form>
+  </template>
+  <template id="payment-template">
+    <div class="order-line"><strong data-workshop></strong><strong data-amount></strong></div>
+    <p class="status-badge" data-state></p>
+    <p class="description" data-message></p>
+    <dl class="receipt"><dt>Ambiente</dt><dd data-mode></dd><dt>Inscrição</dt><dd class="ref" data-id></dd><dt>Criada em</dt><dd data-created></dd></dl>
+    <div class="actions" data-actions></div>
+    <button class="text-action history-link" type="button" data-history>Ver minhas inscrições <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  </template>
+  <template id="history-item-template">
+    <li><div class="history-top"><strong data-workshop></strong><span data-amount></span></div>
+      <div class="history-bottom"><span class="status-badge" data-state></span><button type="button" class="text-action">Ver detalhes <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+    </li>
+  </template>
+</body>
+</html>

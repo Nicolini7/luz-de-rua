@@ -1,0 +1,28 @@
+name: Testes e contêiner
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Instalar dependências e testar aplicação
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
+      - name: Iniciar a aplicação em Docker e conferir a vitrine
+        run: |
+          docker compose up --build --wait
+          curl --fail --silent http://127.0.0.1:8000/api/workshops | python -c "import json, sys; assert len(json.load(sys.stdin)) == 3"
+          curl --fail --silent http://127.0.0.1:8000/ | grep -q "Luz de Rua"
+      - name: Mostrar logs em caso de falha
+        if: failure()
+        run: docker compose logs
+      - name: Encerrar contêiner
+        if: always()
+        run: docker compose down

@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      PAYMENT_MODE: ${PAYMENT_MODE:-demo}
+      PAGSMILE_APP_ID: ${PAGSMILE_APP_ID:-}
+      PAGSMILE_SECURITY_KEY: ${PAGSMILE_SECURITY_KEY:-}
+      PAGSMILE_NOTIFY_URL: ${PAGSMILE_NOTIFY_URL:-}
+      PAGSMILE_WEBHOOK_SECRET: ${PAGSMILE_WEBHOOK_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      DATABASE_PATH: /srv/luz/data/payments.sqlite3
+    volumes:
+      - payments:/srv/luz/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+      start_period: 3s
+volumes:
+  payments:
