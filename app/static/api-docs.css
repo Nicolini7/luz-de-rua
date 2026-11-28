@@ -1,0 +1,9 @@
+:root { color-scheme: light; font: 100%/1.55 system-ui, sans-serif; color: #24231f; background: #faf9f5; }
+main { max-width: 48rem; margin: 3rem auto; padding: 0 1.25rem; }
+h1 { line-height: 1.1; font-size: clamp(2rem, 5vw, 3rem); }
+a { color: #59401c; }
+details { border-top: 1px solid #c7c4b9; padding: 1rem 0; }
+summary { cursor: pointer; font-weight: 700; }
+dt { margin: 1rem 0 .25rem; font: 600 .95rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+dd { margin: 0; }
+:focus-visible { outline: 2px solid #59401c; outline-offset: 3px; }

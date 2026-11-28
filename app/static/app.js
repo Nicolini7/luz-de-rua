@@ -87,6 +87,35 @@ function modeLabel(mode) {
   return mode === "demo" ? "Simulação local" : "Sandbox Pagsmile";
 }
 
+const photoButtons = [...document.querySelectorAll(".photo-rail button")];
+function selectPhoto(button) {
+  photoButtons.forEach(photo => photo.setAttribute("aria-pressed", String(photo === button)));
+  const position = photoButtons.indexOf(button) + 1;
+  $("#photo-index").textContent = [position, photoButtons.length].map(n => String(n).padStart(2, "0")).join(" / ");
+  $("#photo-caption").textContent = button.dataset.caption;
+  const target = "oficina-" + button.dataset.workshop;
+  $("#gallery-link").href = document.getElementById(target) ? "#" + target : "#oficinas";
+}
+photoButtons.forEach((button, index) => {
+  button.addEventListener("click", () => selectPhoto(button));
+  button.addEventListener("focus", () => selectPhoto(button));
+  button.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && button.getAttribute("aria-pressed") === "false") selectPhoto(button);
+  });
+  button.addEventListener("keydown", event => {
+    const last = photoButtons.length - 1;
+    const next = {
+      ArrowRight: (index + 1) % photoButtons.length,
+      ArrowLeft: (index + last) % photoButtons.length,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    photoButtons[next].focus();
+  });
+});
+
 async function loadCatalog() {
   $("#retry-catalog").hidden = true;
   $("#catalog-notice").hidden = false;
@@ -99,6 +128,9 @@ async function loadCatalog() {
     catalog.replaceChildren();
     workshops.forEach(workshop => {
       const card = clone("card-template");
+      const article = $(".workshop", card);
+      article.id = "oficina-" + workshop.id;
+      article.tabIndex = -1;
       const [photo, description] = editorial[workshop.id] ?? ["rua", ""];
       $(".card-photo", card).dataset.photo = photo;
       $("img", card).src = "/static/images/" + photo + ".webp";
@@ -110,6 +142,7 @@ async function loadCatalog() {
       enroll.addEventListener("click", () => openEnrollment(workshop));
       catalog.append(card);
     });
+    selectPhoto($(".photo-rail [aria-pressed=true]"));
     const count = $("#workshop-count");
     count.textContent = workshops.length + (workshops.length === 1 ? " oficina" : " oficinas");
     count.hidden = false;

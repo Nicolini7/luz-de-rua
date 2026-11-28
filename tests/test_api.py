@@ -1,4 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
+import time
 from threading import Event
 from uuid import uuid4
 
@@ -42,12 +44,20 @@ class SandboxDouble:
     def verify_webhook(self, body, headers):
         if headers.get("pagsmile-signature") != "verified-by-adapter":
             raise GatewayError("Assinatura inválida.")
-        return body.decode()
+        event = json.loads(body)
+        return event["out_trade_no"], event.get("trade_status")
 
 
 def order(client, key=None, **fields):
     return client.post(
         "/api/payments", json=ORDER | fields, headers={"Idempotency-Key": str(key or uuid4())},
+    )
+
+
+def notify(client, reference, state="paid"):
+    return client.post(
+        WEBHOOK_PATH, json={"out_trade_no": reference, "trade_status": state},
+        headers={"pagsmile-signature": "verified-by-adapter"},
     )
 
 
@@ -178,9 +188,7 @@ def test_parallel_duplicate_and_callback_during_creation(tmp_path):
                 assert duplicate.status_code == 200
                 assert duplicate.json()["status"] == "processing"
                 ref = duplicate.json()["id"]
-                notification = client.post(
-                    WEBHOOK_PATH, content=ref.encode(), headers={"pagsmile-signature": "verified-by-adapter"},
-                )
+                notification = notify(client, ref)
                 assert notification.text == "success"
             finally:
                 release.set()
@@ -201,10 +209,85 @@ def test_authenticated_webhook_reconciles_and_handles_duplicates_and_refunds(san
     assert gw.queries == 0
     for status in ["paid", "paid", "refunded", "pending"]:
         gw.next_query = GatewayResult(status, provider_id="p1", amount_cents=8900, currency="BRL")
-        assert client.post(WEBHOOK_PATH, headers=headers, content=ref).text == "success"
-    assert gw.queries == 4
+        assert notify(client, ref, status).text == "success"
+    assert gw.queries == 3
     client.cookies.set(COOKIE, owner_cookie)
     assert client.get(f"/api/payments/{ref}").json()["status"] == "refunded"
+
+
+def test_concurrent_webhook_retry_and_persisted_receipt(tmp_path):
+    started, release = Event(), Event()
+
+    class SlowGateway(SandboxDouble):
+        def get_payment(self, reference):
+            result = super().get_payment(reference)
+            started.set()
+            assert release.wait(10)
+            return result
+
+    path = tmp_path / "db.sqlite3"
+    gw = SlowGateway()
+    with TestClient(create_app(path, gw)) as client:
+        client.get("/api/config")
+        ref = order(client).json()["id"]
+        with ThreadPoolExecutor(1) as pool:
+            first = pool.submit(notify, client, ref)
+            try:
+                assert started.wait(10)
+                busy = notify(client, ref)
+                assert busy.status_code == 503 and "retry-after" in busy.headers
+            finally:
+                release.set()
+            assert first.result().text == "success"
+    with TestClient(create_app(path, gw)) as restarted:
+        assert notify(restarted, ref).text == "success"
+    assert gw.queries == 1
+
+
+def test_webhook_can_retry_after_gateway_lookup_fails(sandbox, monkeypatch):
+    client, gw = sandbox
+    now = int(time.time())
+    monkeypatch.setattr("app.database.time.time", lambda: now)
+    ref = order(client).json()["id"]
+    gw.next_query = GatewayResult("paid", provider_id="p1", amount_cents=1, currency="BRL")
+    assert notify(client, ref).status_code == 502
+    gw.next_query = GatewayResult("paid", provider_id="p1", amount_cents=8900, currency="BRL")
+    assert notify(client, ref).status_code == 503
+    now += 3
+    assert notify(client, ref).text == "success"
+    assert gw.queries == 2
+
+
+def test_webhook_waits_until_the_gateway_confirms_the_event(sandbox, monkeypatch):
+    client, gw = sandbox
+    now = int(time.time())
+    monkeypatch.setattr("app.database.time.time", lambda: now)
+    ref = order(client).json()["id"]
+    gw.next_query = GatewayResult("pending", provider_id="p1", amount_cents=8900, currency="BRL")
+    assert notify(client, ref, "paid").status_code == 503
+    assert client.get(f"/api/payments/{ref}").json()["status"] == "pending"
+    now += 3
+    gw.next_query = GatewayResult("paid", provider_id="p1", amount_cents=8900, currency="BRL")
+    assert notify(client, ref, "paid").text == "success"
+    assert notify(client, ref, "paid").text == "success"
+    assert gw.queries == 2
+
+
+def test_all_html_uses_the_same_policy_and_docs_are_local(sandbox):
+    client, _ = sandbox
+    policy = client.get("/").headers["content-security-policy"]
+    assert "script-src 'self'" in policy and "base-uri 'none'" in policy
+    for path in ["/static/index.html", "/docs", "/redoc", "/static/api-docs.html"]:
+        doc = client.get(path)
+        assert doc.status_code == 200 and doc.headers["content-security-policy"] == policy
+    docs = client.get("/docs").text
+    assert client.get("/redoc").text == docs
+    assert "<script" not in docs and "https://" not in docs
+    assert 'href="/openapi.json"' in docs
+    assert client.get("/docs/oauth2-redirect").status_code == 404
+    for path, operations in client.get("/openapi.json").json()["paths"].items():
+        for method in operations:
+            assert f"{method.upper()} {path}</dt>" in docs
 
 
 @pytest.mark.parametrize("result", [

@@ -174,8 +174,8 @@ class PagsmileGateway:
             amount_cents=_amount_cents(data.get("order_amount")), currency="BRL",
         )
 
-    def verify_webhook(self, body: bytes, headers: Mapping[str, str]) -> str:
-        """Valida a assinatura dos bytes recebidos. O status será obtido por /trade/query."""
+    def verify_webhook(self, body: bytes, headers: Mapping[str, str]) -> tuple[str, str | None]:
+        """Retorna referência e status esperado. A confirmação vem da consulta autenticada."""
         invalid = GatewayError("Notificação da Pagsmile inválida.", uncertain=False)
         signature = httpx.Headers(headers).get("Pagsmile-Signature", "")
         fields = {}
@@ -206,7 +206,9 @@ class PagsmileGateway:
         reference = event.get("out_trade_no")
         if not isinstance(reference, str) or not 1 <= len(reference) <= 64:
             raise invalid
-        return reference
+        reported = event.get("trade_status")
+        expected_status = PIX_STATUSES.get(reported) if isinstance(reported, str) else None
+        return reference, expected_status
 
 
 class DemoGateway:
@@ -225,7 +227,7 @@ class DemoGateway:
     def get_payment(self, reference: str) -> GatewayResult:
         raise GatewayError("O histórico da demonstração está disponível no banco local.", uncertain=False)
 
-    def verify_webhook(self, body: bytes, headers: Mapping[str, str]) -> str:
+    def verify_webhook(self, body: bytes, headers: Mapping[str, str]) -> tuple[str, str | None]:
         raise GatewayError("Webhooks estão disponíveis no modo sandbox.", uncertain=False)
 
 

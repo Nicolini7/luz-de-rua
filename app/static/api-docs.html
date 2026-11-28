@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Referência da API · Luz de Rua</title>
+  <link rel="icon" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/api-docs.css">
+</head>
+<body>
+  <main>
+    <a href="/">← Luz de Rua</a>
+    <h1>Referência da API</h1>
+    <p>Abra uma sessão em <code>GET /api/config</code> e mantenha o cookie nas chamadas seguintes.
+      O <a href="/openapi.json">contrato OpenAPI completo</a> descreve parâmetros, tipos e respostas.
+      Você pode importá-lo em um cliente HTTP para enviar requisições.</p>
+    <details open>
+      <summary>Catálogo e serviço</summary>
+      <dl>
+        <dt>GET /healthz</dt><dd>Confere a conexão com o banco de dados.</dd>
+        <dt>GET /api/config</dt><dd>Abre a sessão anônima e informa o modo de pagamento.</dd>
+        <dt>GET /api/workshops</dt><dd>Lista as oficinas e seus preços em centavos.</dd>
+      </dl>
+    </details>
+    <details open>
+      <summary>Inscrições e pagamentos</summary>
+      <dl>
+        <dt>POST /api/payments</dt><dd>Recebe <code>workshop_id</code>, <code>customer_name</code> e
+          <code>customer_email</code> em JSON. Envie o cabeçalho <code>Idempotency-Key</code> com
+          um UUID v4 e preserve a chave ao repetir o mesmo pedido.</dd>
+        <dt>GET /api/payments</dt><dd>Lista as inscrições da sessão atual.</dd>
+        <dt>GET /api/payments/{reference}</dt><dd>Mostra o último estado registrado para uma inscrição da sessão.</dd>
+        <dt>POST /api/payments/{reference}/refresh</dt><dd>Consulta o status no gateway em sandbox
+          ou lê o resultado local em demonstração.</dd>
+        <dt>POST /api/payments/{reference}/simulate</dt><dd>Em demonstração, envie
+          <code>{"status":"paid"}</code> ou <code>{"status":"failed"}</code> para um pedido pendente da sessão.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Notificações da Pagsmile</summary>
+      <dl>
+        <dt>POST /api/webhooks/pagsmile</dt><dd>Recebe eventos assinados do sandbox. A aplicação consulta o
+          gateway para confirmar o estado da transação antes de atualizar a inscrição.</dd>
+      </dl>
+    </details>
+  </main>
+</body>
+</html>

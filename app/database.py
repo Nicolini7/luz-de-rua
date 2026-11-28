@@ -17,6 +17,10 @@ class ProviderMismatch(ValueError):
     """A resposta identificou outra transação do provedor."""
 
 
+class WebhookInProgress(Exception):
+    """Outra requisição já está consultando esta notificação."""
+
+
 def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
@@ -69,6 +73,11 @@ class Store:
                     UNIQUE (session_id, request_key)
                 );
                 CREATE INDEX IF NOT EXISTS payment_history ON payments (session_id, created_at DESC);
+                CREATE TABLE IF NOT EXISTS webhook_receipts (
+                    digest TEXT PRIMARY KEY,
+                    payment_id TEXT NOT NULL REFERENCES payments(id),
+                    lease_until INTEGER
+                );
             """)
 
     def session_id(self, token: str | None) -> str | None:
@@ -124,6 +133,31 @@ class Store:
                 "SELECT * FROM payments WHERE session_id = ? ORDER BY created_at DESC, rowid DESC",
                 (session,),
             ).fetchall()
+
+    def claim_webhook(self, digest: str, reference: str) -> int | None:
+        # NULL indica entrega concluída. A expiração permite retomar após uma queda.
+        now = int(time.time())
+        lease = now + 120
+        with self.connection() as db:
+            claimed = db.execute(
+                """INSERT INTO webhook_receipts (digest, payment_id, lease_until) VALUES (?, ?, ?)
+                   ON CONFLICT (digest) DO UPDATE SET lease_until = excluded.lease_until
+                   WHERE webhook_receipts.lease_until <= ?""",
+                (digest, reference, lease, now),
+            ).rowcount
+            if claimed:
+                return lease
+            row = db.execute("SELECT lease_until FROM webhook_receipts WHERE digest = ?", (digest,)).fetchone()
+            if row["lease_until"] is not None:
+                raise WebhookInProgress
+            return None
+
+    def finish_webhook(self, digest: str, lease: int, *, completed: bool):
+        with self.connection() as db:
+            db.execute(
+                "UPDATE webhook_receipts SET lease_until = ? WHERE digest = ? AND lease_until = ?",
+                (None if completed else int(time.time()) + 3, digest, lease),
+            )
 
     def update(
         self, reference: str, status: str, *, provider_id=None, checkout_url=None,

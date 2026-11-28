@@ -2,7 +2,7 @@
 
 Uma escola de fotografia oferece três oficinas. O visitante escolhe uma delas, informa nome e e-mail e acompanha o pagamento da inscrição. Cada pedido corresponde a uma vaga. A API calcula o preço e registra o pedido antes de abrir o checkout Pix da **Pagsmile**.
 
-Projeto para o [desafio Full Stack Júnior](https://github.com/juntossefaz/testevagajunior). A aplicação roda localmente. O modo de demonstração permite percorrer a experiência completa com dados fictícios. O modo sandbox usa o checkout hospedado pela Pagsmile e exige credenciais de teste próprias.
+Solução independente para o [desafio Full Stack Júnior](https://github.com/juntosefaz/Testevagajunior/blob/main/README.md). A aplicação roda localmente. O modo de demonstração permite percorrer a experiência completa com dados fictícios. O modo sandbox usa o checkout hospedado pela Pagsmile e exige credenciais de teste próprias.
 
 ## Executar no Windows
 
@@ -27,7 +27,7 @@ Ou use Docker com o plugin Compose:
 docker compose up --build --wait
 ```
 
-A aplicação fica em [127.0.0.1:8000](http://127.0.0.1:8000), a documentação interativa em [Swagger UI](http://127.0.0.1:8000/docs) e o contrato em [OpenAPI JSON](http://127.0.0.1:8000/openapi.json). O Compose guarda o banco em um volume nomeado. `docker compose down` encerra o serviço e preserva as inscrições.
+A aplicação fica em [127.0.0.1:8000](http://127.0.0.1:8000). A [referência local da API](http://127.0.0.1:8000/docs) agrupa as operações, e o [contrato OpenAPI](http://127.0.0.1:8000/openapi.json) pode ser importado em um cliente HTTP. O Compose guarda o banco em um volume nomeado. `docker compose down` encerra o serviço e preserva as inscrições.
 
 ## Configuração do sandbox
 
@@ -59,7 +59,7 @@ Uma inscrição pode aguardar o pagamento, ser confirmada, recusada, cancelada, 
 
 ## API
 
-Inicie a sessão com `GET /api/config` antes de testar pelo Swagger ou por outro cliente HTTP. Preserve o cookie nas chamadas seguintes.
+Inicie a sessão com `GET /api/config` no cliente HTTP e preserve o cookie nas chamadas seguintes.
 
 | Método | Caminho | Resultado |
 | --- | --- | --- |
@@ -117,11 +117,11 @@ Python, FastAPI, Pydantic, HTTPX e SQLite no backend. HTML, CSS e JavaScript nat
 | `app/static/` | Vitrine, formulário e acompanhamento da inscrição |
 | `tests/` | Testes da API, do contrato do gateway e teste remoto opcional |
 
+O [prompt da galeria fotográfica](docs/design/prompt-galeria.md) descreve o componente da vitrine. O [relatório de segurança](docs/security-audit/relatorio-auditoria-seguranca.pdf) registra o escopo revisado, as correções e seus testes. Para recriar o relatório em um ambiente virtual com ReportLab, execute `python docs/security-audit/gerar_relatorio.py`.
+
 ## Uso de inteligência artificial
 
-O **OpenAI Codex** participou da escolha do projeto, da leitura do enunciado e da documentação do gateway, da arquitetura, da implementação de todo o frontend e backend, dos testes e desta documentação. A ferramenta **OpenAI Image Generation** produziu as três imagens das oficinas a partir de descrições de cena. As imagens são ilustrativas.
-
-O objetivo foi construir e testar uma integração pequena, rastreável e fácil de executar. A revisão assistida por Codex comparou as chamadas com a documentação da Pagsmile, exercitou a API em banco temporário e percorreu o formulário e o histórico em navegador. **A revisão pessoal do candidato está pendente nesta versão.** Após realizá-la, o candidato deve registrar aqui o que conferiu, os testes que executou e eventuais ajustes.
+O OpenAI Codex auxiliou na concepção das oficinas, na implementação da interface, da API e do checkout, na documentação e na auditoria. O OpenAI Image Generation gerou as três fotografias ilustrativas. Para verificar a implementação, o Codex comparou o adaptador com a documentação da Pagsmile, executou testes com SQLite e percorreu a inscrição em navegador. A revisão pessoal do candidato está pendente.
 
 ## Sugestões de melhoria
 

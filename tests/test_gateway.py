@@ -142,7 +142,11 @@ class PagsmileContractTests(unittest.TestCase):
             signature = hmac.new(b"assinatura-ficticia", body, hashlib.sha256).hexdigest()
             return {"pagsmile-signature": f"t={timestamp},v2={signature}"}
 
-        self.assertEqual(gateway.verify_webhook(raw, headers(raw)), REFERENCE)
+        self.assertEqual(gateway.verify_webhook(raw, headers(raw)), (REFERENCE, "paid"))
+        for reported, expected in [("PROCESSING", "pending"), ("FUTURE_STATUS", None), (None, None)]:
+            with self.subTest(reported=reported):
+                event_body = json.dumps({**event, "trade_status": reported}).encode()
+                self.assertEqual(gateway.verify_webhook(event_body, headers(event_body)), (REFERENCE, expected))
         other_app = json.dumps({**event, "app_id": "outra-app"}).encode()
         for body, signature in [
             (raw + b" ", headers(raw)), (raw, headers(raw, now - 600)), (other_app, headers(other_app)),

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf7f1">
+  <meta name="theme-color" content="#24241f">
   <meta name="description" content="Escolha sua oficina de fotografia e explore a luz, a composição e o cotidiano da cidade com o Luz de Rua.">
   <title>Luz de Rua — Oficinas de fotografia</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
   </svg>
   <a class="skip" href="#principal">Pular para o conteúdo</a>
-  <header class="topbar wrap">
+  <header class="cover"><div class="topbar wrap">
     <a href="#inicio" class="wordmark" aria-label="Luz de Rua, início">
       <svg class="brand-mark" aria-hidden="true"><use href="#i-aperture"/></svg>Luz de Rua
     </a>
@@ -37,27 +37,45 @@
         <svg class="icon" aria-hidden="true"><use href="#i-ticket"/></svg>Minhas inscrições
       </button>
     </nav>
-  </header>
-  <main id="principal" class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
+  </div></header>
+  <main id="principal">
+    <section class="cover" aria-labelledby="hero-title"><div class="hero wrap">
       <div class="hero-copy">
-        <h1 id="hero-title">Fotografia<br>a céu<br><em>aberto.</em></h1>
-        <p>Oficinas práticas para explorar a luz, a composição e o cotidiano da cidade com a sua câmera.</p>
-        <a class="button dark hero-action" href="#oficinas">Explorar oficinas
-          <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg>
-        </a>
-      </div>
-      <figure class="hero-photo">
-        <div class="photo-frame">
-          <span class="crop tl" aria-hidden="true"></span><span class="crop tr" aria-hidden="true"></span>
-          <img src="/static/images/rua.webp" alt="Vista de cima de uma pessoa de camisa laranja atravessando uma faixa de pedestres ao sol." fetchpriority="high" width="1200" height="800">
-          <span class="crop bl" aria-hidden="true"></span><span class="crop br" aria-hidden="true"></span>
+        <h1 id="hero-title">Fotografia<br>a céu <em>aberto.</em></h1>
+        <div class="intro">
+          <p>Oficinas práticas para explorar a luz, a composição e o cotidiano da cidade com a sua câmera.</p>
+          <a class="hero-action" href="#oficinas">Explorar oficinas
+            <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg>
+          </a>
         </div>
-        <figcaption>Fotografia de rua</figcaption>
+      </div>
+      <figure class="gallery" aria-label="Fotografias das oficinas">
+        <div class="photo-rail" role="group" aria-label="Escolha uma fotografia">
+          <button type="button" aria-pressed="true" aria-labelledby="name-rua" data-workshop="fotografia-de-rua" data-caption="Uma travessia entre faixas de luz e sombra.">
+            <img src="/static/images/rua.webp" alt="Pedestre de camisa laranja em uma faixa vista do alto." fetchpriority="high" width="1200" height="800">
+            <span class="photo-name" id="name-rua">Fotografia de rua</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-labelledby="name-luz" data-workshop="luz-natural" data-caption="O sol recorta as folhas na parede de uma janela.">
+            <img src="/static/images/luz.webp" alt="Um jarro, uma veneziana e sombras de folhas em uma parede ocre." width="1200" height="800">
+            <span class="photo-name" id="name-luz">Luz natural</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-labelledby="name-composicao" data-workshop="composicao" data-caption="Degraus de concreto acompanham a curva de uma fachada.">
+            <img src="/static/images/composicao.webp" alt="Escada curva de concreto entre paredes claras e céu azul." width="1200" height="800">
+            <span class="photo-name" id="name-composicao">Composição</span>
+          </button>
+        </div>
+        <figcaption>
+          <span class="caption" aria-live="polite" aria-atomic="true">
+            <span id="photo-index">01 / 03</span>
+            <span id="photo-caption">Uma travessia entre faixas de luz e sombra.</span>
+          </span>
+          <a id="gallery-link" href="#oficinas">Ver oficina <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></a>
+        </figcaption>
       </figure>
+    </div>
     </section>
-    <section id="oficinas" class="program" aria-labelledby="program-title">
-      <div class="section-heading"><h2 id="program-title">Oficinas</h2><span id="workshop-count" hidden></span></div>
+    <section id="oficinas" class="program wrap" aria-labelledby="program-title">
+      <div class="section-heading"><h2 id="program-title">Programação</h2><span id="workshop-count" hidden></span></div>
       <p id="catalog-notice" role="status">Carregando oficinas…</p>
       <button type="button" class="button outline" id="retry-catalog" hidden>Carregar novamente</button>
       <div id="catalog" class="catalog"></div>
@@ -81,8 +99,7 @@
   <template id="card-template">
     <article class="workshop">
       <div class="card-photo"><img alt="" loading="lazy" width="800" height="400"></div>
-      <h3></h3>
-      <p></p>
+      <div class="card-copy"><h3></h3><p></p></div>
       <div class="card-foot"><strong></strong><button type="button" class="enroll">Inscrever-se <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </article>
   </template>

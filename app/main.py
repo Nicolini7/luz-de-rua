@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from starlette.concurrency import run_in_threadpool
 
-from .database import SESSION_LIFETIME, ProviderMismatch, Store, public_payment
+from .database import SESSION_LIFETIME, ProviderMismatch, Store, WebhookInProgress, can_transition, public_payment
 from .gateway import GatewayError, get_gateway
 from .models import WORKSHOPS, Payment, PaymentInput, Simulation, Workshop
 
@@ -60,6 +60,8 @@ def create_app(database_path: Path | str | None = None, gateway=None) -> FastAPI
         description="Inscrições em oficinas de fotografia. A sessão anônima é aberta em GET /api/config.",
         version="1.0.0",
         lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
     )
 
     @api.middleware("http")
@@ -78,7 +80,7 @@ def create_app(database_path: Path | str | None = None, gateway=None) -> FastAPI
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
-        if request.url.path == "/":
+        if response.headers.get("content-type", "").split(";")[0] == "text/html":
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; script-src 'self'; style-src 'self'; "
                 "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; "
@@ -132,6 +134,11 @@ def create_app(database_path: Path | str | None = None, gateway=None) -> FastAPI
     @api.get("/", include_in_schema=False)
     def home():
         return FileResponse(STATIC / "index.html")
+
+    @api.get("/docs", include_in_schema=False)
+    @api.get("/redoc", include_in_schema=False)
+    def api_reference():
+        return FileResponse(STATIC / "api-docs.html")
 
     @api.get("/healthz", tags=["Serviço"])
     def health():
@@ -223,12 +230,29 @@ def create_app(database_path: Path | str | None = None, gateway=None) -> FastAPI
 
     def apply_notification(gw, body: bytes, headers: Mapping[str, str]):
         try:
-            reference = gw.verify_webhook(body, headers)
+            reference, event_status = gw.verify_webhook(body, headers)
         except GatewayError as error:
             raise HTTPException(status_code=401, detail="Notificação inválida.") from error
         row = store.by_reference(reference)
-        if row and row["mode"] == "sandbox":
-            sync(gw, row)
+        if row is None or row["mode"] != "sandbox":
+            return
+        digest = hashlib.sha256(body).hexdigest()
+        try:
+            lease = store.claim_webhook(digest, reference)
+        except WebhookInProgress as error:
+            raise HTTPException(status_code=503, detail="Notificação em processamento.", headers={"Retry-After": "3"}) from error
+        if lease is None:
+            return
+        try:
+            current = sync(gw, row)["status"]
+            expected = "cancelled" if event_status == "canceled" else event_status
+            if expected in STATUSES and current != expected and can_transition(current, expected):
+                # O evento indica uma mudança que a consulta ainda não confirmou.
+                raise HTTPException(status_code=503, detail="Aguardando confirmação do gateway.", headers={"Retry-After": "3"})
+        except Exception:
+            store.finish_webhook(digest, lease, completed=False)
+            raise
+        store.finish_webhook(digest, lease, completed=True)
 
     @api.post(WEBHOOK_PATH, response_class=PlainTextResponse, tags=["Gateway"])
     async def webhook(request: Request):
