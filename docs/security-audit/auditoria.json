@@ -1,0 +1,310 @@
+{
+  "scope": "Auditoria defensiva do fluxo de inscrição e pagamento em sandbox. Foram lidos o código Python e o frontend servido, as consultas SQLite, a configuração de execução, o pipeline e o histórico Git local. A revisão confrontou cada controle visível na tela com sua decisão correspondente na API.",
+  "revisions": "Comparação entre 9d93d85 (versão inicial) e 7ee9877 (aplicação corrigida). As linhas de cobertura apontam para 7ee9877. As issues citam o código original. Validação local: 33 testes e 27 subtestes aprovados. O único teste pulado exige credenciais próprias do sandbox.",
+  "method": [
+    [
+      "Isolamento no banco",
+      "Python e FastAPI com sqlite3. O dono é uma sessão anônima de navegador. A revisão seguiu o filtro de sessão de cada operação até o SQL parametrizado."
+    ],
+    [
+      "Permissões",
+      "Comparação entre botões do frontend e condições no servidor, incluindo o privilégio distinto da Pagsmile de solicitar reconciliação por webhook."
+    ],
+    [
+      "IDOR",
+      "Enumeração dos handlers públicos, dos caminhos com referência de pedido e das buscas internas por ID. Dois clientes locais cobriram o isolamento."
+    ],
+    [
+      "Credenciais",
+      "Inspeção de arquivos rastreados, ativos servidos, árvore Git, exemplos, ambiente, scripts Windows, Docker e CI. Foram registrados presença e tipo dos valores."
+    ],
+    [
+      "Entradas e XSS",
+      "Rastreamento de texto, endereços e HTML desde a origem até o DOM ou resposta. Incluiu páginas auxiliares, scripts de terceiros e a política de conteúdo do navegador."
+    ]
+  ],
+  "summary": "Três observações na versão inicial: duas de severidade baixa e uma informativa. As três foram corrigidas. Os gráficos contam cada observação uma vez, na categoria principal.",
+  "strengths": [
+    [
+      "Posse da inscrição",
+      "Detalhe, atualização e simulação passam pela busca conjunta de sessão e pedido. A consulta de histórico usa a mesma sessão como filtro."
+    ],
+    [
+      "Integridade do preço",
+      "O catálogo determina o valor em centavos. A API confere valor, moeda e identidade da transação ao aplicar a resposta da Pagsmile."
+    ],
+    [
+      "Isolamento do sandbox",
+      "A simulação exige o modo demo no servidor e no pedido. A reconciliação de sandbox consulta a Pagsmile com credenciais que permanecem no servidor."
+    ],
+    [
+      "Credenciais e DOM",
+      "Configuração versionada com campos vazios. Nomes, mensagens e estados aparecem como texto no DOM. O gateway restringe o checkout a hosts de teste conhecidos."
+    ]
+  ],
+  "limits": "As reentregas podiam repetir trabalho no gateway. A documentação confiava em JavaScript remoto, e uma segunda URL da vitrine perdia a política de conteúdo. A revisão não encontrou leitura de pedidos de terceiros, segredo funcional versionado ou XSS por entrada do usuário. O teste autenticado de sandbox depende de credenciais próprias.",
+  "findings": [
+    {
+      "severity": "Baixa",
+      "category": "Permissões",
+      "title": "Reconsulta para a mesma notificação",
+      "file": "app/main.py\n224–231\napp/gateway.py\n190–199",
+      "condition": "Uma reentrega autêntica para um pedido conhecido acionava nova consulta. O risco era consumo de cota ou indisponibilidade. Confirmar o pagamento ainda exigia resposta do gateway.",
+      "resolved": "app/main.py:231–255; app/database.py:137–160. Recibo persistente, controle de concorrência e nova tentativa em falha ou defasagem."
+    },
+    {
+      "severity": "Baixa",
+      "category": "Entradas e XSS",
+      "title": "JavaScript remoto na documentação",
+      "file": "app/main.py\n58–63\nFastAPI 0.165.0\nopenapi/docs.py\n79, 164, 236, 294",
+      "condition": "Ao abrir /docs ou /redoc, o navegador executava um bundle remoto sem integridade fixada. O impacto dependia de alteração na origem de distribuição e da sessão do visitante.",
+      "resolved": "app/main.py:63–64 e 138–141. Referência estática local nas duas rotas; contrato OpenAPI disponível."
+    },
+    {
+      "severity": "Informativa",
+      "category": "Entradas e XSS",
+      "title": "CSP ausente na segunda URL da vitrine",
+      "file": "app/main.py\n81–86, 132–134,\n246",
+      "condition": "A raiz e /static/index.html serviam a mesma interface. Somente a raiz recebia CSP. É uma lacuna de proteção adicional, sem injeção de conteúdo demonstrada.",
+      "resolved": "app/main.py:83–88. O cabeçalho acompanha toda resposta HTML, incluindo a documentação e o caminho alternativo da vitrine."
+    }
+  ],
+  "priorities": [
+    [
+      "P1 · concluída",
+      "Conter reprocessamento de notificações. Verificar o número de consultas para duplicatas, reentregas simultâneas, falhas transitórias e reinício do serviço."
+    ],
+    [
+      "P2 · concluída",
+      "Eliminar a dependência executável de terceiros nas páginas de documentação. Conferir recursos locais, contrato OpenAPI e ausência de chamadas para CDN."
+    ],
+    [
+      "P3 · concluída",
+      "Uniformizar a política de conteúdo dos documentos HTML. Comparar cabeçalhos na vitrine, no caminho estático e nas rotas de documentação."
+    ]
+  ],
+  "coverage": [
+    {
+      "title": "Rotas e autoridade",
+      "intro": "Inventário dos caminhos da aplicação corrigida. Os números desta tabela apontam para app/main.py. O webhook usa a identidade de integração; as rotas de pagamento usam a identidade da sessão.",
+      "headers": [
+        "Rota ou superfície",
+        "Linhas",
+        "Verificação"
+      ],
+      "widths": [
+        0.32,
+        0.115,
+        0.565
+      ],
+      "size": 8.7,
+      "rows": [
+        [
+          "GET / e /static/*",
+          "134–136; 270",
+          "Home serve um arquivo fixo. A montagem expõe apenas o diretório estático; as credenciais e o banco ficam fora dele."
+        ],
+        [
+          "GET /docs e /redoc",
+          "138–141",
+          "Referência local. O caminho /docs/oauth2-redirect foi desativado: o projeto não usa OAuth."
+        ],
+        [
+          "GET /openapi.json",
+          "58–65",
+          "Rota automática de metadados de FastAPI. Exibe contratos das operações sem buscar pedidos."
+        ],
+        [
+          "GET /healthz",
+          "143–147",
+          "A sondagem do banco devolve somente o estado do serviço."
+        ],
+        [
+          "GET /api/config",
+          "149–153",
+          "Pode iniciar uma sessão. A resposta identifica modo e gateway."
+        ],
+        [
+          "GET /api/workshops",
+          "155–158",
+          "Catálogo público e preços definidos pelo servidor."
+        ],
+        [
+          "GET /api/payments",
+          "160–162",
+          "Histórico exige sessão ativa. O SQL só lista as linhas dessa sessão."
+        ],
+        [
+          "POST /api/payments",
+          "164–205",
+          "Sessão exigida, chave UUID v4 e valor do catálogo. O reenvio compara a impressão digital dos campos."
+        ],
+        [
+          "GET /api/payments/{id}",
+          "207–209",
+          "find_owned verifica sessão e referência antes de retornar o pedido."
+        ],
+        [
+          "POST …/{id}/refresh",
+          "211–219",
+          "Verifica posse e modo do pedido antes de consultar o provedor."
+        ],
+        [
+          "POST …/{id}/simulate",
+          "221–229",
+          "Verifica posse e ambos os modos. O SQL limita a transição a um pedido demo pendente."
+        ],
+        [
+          "POST /api/webhooks/pagsmile",
+          "231–268",
+          "Valida ambiente, tamanho e HMAC. O processamento segue o identificador do evento e consulta o gateway para obter o estado."
+        ]
+      ],
+      "note": "Não há papéis de administrador, edição de usuários, organizações, exportações, exclusões ou consultas agregadas com dados de clientes. O isolamento é manual por sessão, sem ORM, RLS ou query builder."
+    },
+    {
+      "title": "Evidência por arquivo",
+      "intro": "Controles de propriedade, privilégio e renderização. As referências indicam os blocos que decidem o acesso ou recebem dados externos.",
+      "headers": [
+        "Arquivo e linhas",
+        "Controle observado"
+      ],
+      "widths": [
+        0.34,
+        0.66
+      ],
+      "size": 9,
+      "rows": [
+        [
+          "app/main.py\n33–45, 68–106, 108–132",
+          "Validação da resposta do provedor, middleware de origem e política HTML. Erros em JSON com textos controlados. Cookie HttpOnly; a API deriva a sessão e a posse no servidor."
+        ],
+        [
+          "app/database.py\n37–80, 83–100",
+          "SQL estático para esquema e chaves estrangeiras. O identificador da sessão deriva de um token aleatório; a leitura exige validade temporal."
+        ],
+        [
+          "app/database.py\n102–135",
+          "Criação e chave de idempotência vinculadas à sessão. WHERE session_id = ? AND id = ? no detalhe e WHERE session_id = ? no histórico. Busca global por referência só no processamento autenticado."
+        ],
+        [
+          "app/database.py\n137–198",
+          "Recibo do webhook separado do pedido. Alterações internas usam transações e condições de estado. Nenhum identificador de sessão é aceito do JSON do navegador."
+        ],
+        [
+          "app/models.py\n13–19, 23–34, 40–56",
+          "Catálogo e preços fixados no servidor. Validação de e-mail, nome, campos permitidos e estados simuláveis. Saída do pedido não inclui dados de contato."
+        ],
+        [
+          "app/gateway.py\n17–19, 50–65, 97–107, 165–175",
+          "Destino externo de testes fixo. Consulta valida referência, status, moeda e valor. A URL de checkout aceita somente domínios de sandbox autorizados."
+        ],
+        [
+          "app/static/app.js\n52–56, 91–115, 119–146, 243–302",
+          "Dados exibidos com textContent ou elementos nativos. A galeria usa fotos locais e fragmentos internos. As proteções de modo no cliente correspondem às rotas /simulate e /refresh."
+        ],
+        [
+          "app/static/index.html\n7–12, 42–83, 89–129",
+          "Formulários e diálogos usam templates locais. Sem renderização de Markdown, HTML de usuário, handlers inline, eval ou criação dinâmica de código."
+        ],
+        [
+          "app/static/api-docs.html\n7–16, 17–44",
+          "Referência HTML fixa, estilos e ícone locais. Sem JavaScript ou entrada de usuário. Não há envio de e-mail nem templates HTML gerados com dados do pedido."
+        ]
+      ],
+      "note": "Não há biblioteca de sanitização de HTML. As telas tratam dados como texto, e o único salto para checkout recebe validação de URL no servidor. Nenhum XSS por entrada foi identificado nesses pontos."
+    },
+    {
+      "title": "Git, configuração e testes",
+      "intro": "Histórico local examinado antes das mudanças e arquivos que compõem a entrega. A inspeção buscou materiais de autenticação, destinos remotos e entradas executáveis.",
+      "headers": [
+        "Superfície",
+        "Verificação"
+      ],
+      "widths": [
+        0.37,
+        0.63
+      ],
+      "size": 9,
+      "rows": [
+        [
+          "Git inicial · 9d93d85",
+          "main e origin/main apontavam ao mesmo commit. Foram inspecionados 29 blobs alcançáveis (23 textuais e seis binários) e o único blob não alcançável presente nesta cópia. Nenhuma chave real identificada."
+        ],
+        [
+          ".env.example:2–21\n.gitignore:1–13\n.dockerignore:1–12",
+          "Os campos de chave são vazios, .env é ignorado e fica fora do contexto Docker. As variáveis do sandbox estavam vazias ou ausentes também na configuração local."
+        ],
+        [
+          "compose.yaml:4–17\nDockerfile:1–15\niniciar.cmd:3–16",
+          "Segredos são variáveis opcionais vazias no Compose; modo padrão demo. Banco em volume. Imagem usa conta sem privilégios, porta publicada em loopback. Inicializador Windows não define chaves."
+        ],
+        [
+          ".github/workflows/testes.yml:2–28\nrequirements.txt:1–6\nrequirements-dev.txt:1–3",
+          "CI de leitura do repositório, testes locais e verificação no contêiner. Manifestos de dependências não trazem credenciais. Não há Helm ou Terraform no projeto."
+        ],
+        [
+          "tests/test_gateway.py\n22–32, 128–150\napp/gateway.py:234–243",
+          "Os exemplos de autenticação dos testes são fictícios e injetados no dublê. O adaptador em execução lê o ambiente; não há fallback para um segredo dos testes."
+        ],
+        [
+          "tests/test_api.py\n120–132, 201–298",
+          "Duas sessões na API, validação de webhook, duplicatas, concorrência, nova tentativa, persistência do recibo e proteção HTML. O relatório considera a suíte local; o teste remoto tem ativação explícita."
+        ],
+        [
+          "app/static/ · ativos entregues",
+          "app.js é o módulo entregue diretamente, sem bundle gerado. CSS, favicon SVG, três WebP e três fontes locais foram conferidos. Os dois OFL são licenças de fontes."
+        ],
+        [
+          "README.md, app/__init__.py e docs/",
+          "Documentação, prompt de design e inicialização do pacote não fornecem chave à aplicação. Este relatório preserva apenas nomes de variáveis, marcadores de teste e evidências não sensíveis."
+        ]
+      ],
+      "note": "Cobertura limitada ao material disponível nesta cópia e ao comportamento local. Não foram auditados a infraestrutura da Pagsmile, o navegador de terceiros nem um ambiente de produção."
+    }
+  ],
+  "issues": [
+    {
+      "id": "01",
+      "title": "Evitar reconciliações repetidas para a mesma notificação",
+      "label": "baixa",
+      "description": "Uma nova entrega do mesmo aviso autenticado agendava outra consulta à Pagsmile. A janela temporal do cabeçalho não identifica entregas já aceitas.",
+      "evidence": [
+        "9d93d85 · app/main.py:224–231",
+        "`reference = gw.verify_webhook(body, headers)`",
+        "`if row and row[\"mode\"] == \"sandbox\": sync(gw, row)` (duas linhas)",
+        "app/gateway.py:197 · `hmac.new(self._webhook_secret.encode(), body, hashlib.sha256)`",
+        "tests/test_api.py:205 · `assert gw.queries == 4`"
+      ],
+      "impact": "Em sandbox, reentregas de uma notificação válida podiam gastar cota e tempo de resposta. O estado financeiro só mudava após resposta autenticada do provedor.",
+      "fix": "Registrar o resumo do corpo após autenticação, coordenar entregas simultâneas e liberar nova tentativa quando a consulta não concluir.",
+      "accept": [
+        "Duplicatas já concluídas não geram outra consulta, inclusive após reinício.",
+        "Duas entregas simultâneas não fazem duas consultas em paralelo.",
+        "Falha transitória permite nova tentativa. Evento inválido termina antes de acessar o gateway.",
+        "Valor, moeda e identificação da transação continuam sendo conferidos."
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Servir a documentação localmente e aplicar CSP nas páginas HTML",
+      "label": "baixa, informativa",
+      "description": "As páginas automáticas de documentação carregavam JavaScript externo que executava na origem da aplicação. O caminho alternativo do index também não recebia a política aplicada à raiz.",
+      "evidence": [
+        "9d93d85 · app/main.py:58–63 · `api = FastAPI(` com documentação padrão.",
+        "FastAPI 0.165.0 · fastapi/openapi/docs.py:79,164 e 236,294.",
+        "`<script src=\"{swagger_js_url}\"></script>` e `<script src=\"{redoc_js_url}\">`",
+        "app/main.py:81 · `if request.url.path == \"/\":`",
+        "app/main.py:246 · `api.mount(\"/static\", StaticFiles(directory=STATIC), name=\"static\")`"
+      ],
+      "impact": "Uma distribuição externa comprometida afetaria quem abrisse a documentação. A proteção desigual do index reduzia a defesa adicional do navegador. Não foi identificada exploração de XSS por conteúdo do participante.",
+      "fix": "Usar uma referência local da API e aplicar a política de conteúdo pelo tipo da resposta. Preservar o contrato OpenAPI e o acesso às operações documentadas.",
+      "accept": [
+        "/docs e /redoc exibem a referência sem scripts de terceiros.",
+        "/ e /static/index.html recebem a mesma política de conteúdo.",
+        "O contrato /openapi.json permanece acessível.",
+        "Os testes conferem as rotas de documentação e a origem dos recursos."
+      ]
+    }
+  ]
+}
