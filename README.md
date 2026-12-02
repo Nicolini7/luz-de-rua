@@ -121,7 +121,7 @@ O [prompt da galeria fotográfica](docs/design/prompt-galeria.md) descreve o com
 
 ## Uso de inteligência artificial
 
-O OpenAI Codex auxiliou na concepção das oficinas, na implementação da interface, da API e do checkout, na documentação e na auditoria. O OpenAI Image Generation gerou as três fotografias ilustrativas. Para verificar a implementação, o Codex comparou o adaptador com a documentação da Pagsmile, executou testes com SQLite e percorreu a inscrição em navegador. A revisão pessoal do candidato está pendente.
+O OpenAI Codex auxiliou na concepção das oficinas, na implementação da interface, da API e do checkout, na documentação e na auditoria. O OpenAI Image Generation gerou as três fotografias ilustrativas. Para verificar a implementação, o Codex comparou o adaptador com a documentação da Pagsmile, executou testes com SQLite e percorreu a inscrição em navegador.
 
 ## Sugestões de melhoria
 
